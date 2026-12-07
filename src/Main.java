@@ -1,7 +1,7 @@
 public class Main {
     public static void main(String[] args) {
         // demo for course, found at the bottom of the file
-        courseDemo();
+        // courseDemo();
         System.out.println("");
 
         // demo for file, found at the bottom of the file
@@ -219,10 +219,10 @@ public class Main {
         System.out.println(records.loadAll(good, "courses.csv", "assignments.csv"));
 
         System.out.println("wrong courses + missing assignment file, should be 3, so not found");
-        System.out.println(records.loadAll(newSystem(), "courses_bad.csv", "missing.csv")); // should be 3 then not found
+        System.out.println(records.loadAll(newSystem(), "wrong_courses.csv", "missing.csv")); // should be 3 then not found
 
         System.out.println("Good courses + bad assignments, should be 4 out of 0 (wrong) and 3 out of 8"); // 4/0, 3/8
-        System.out.println(records.loadAll(newSystem(), "courses.csv", "assignments_bad.csv"));
+        System.out.println(records.loadAll(newSystem(), "courses.csv", "wrong_assignments.csv"));
 
         System.out.println("all files missing, shouldn't crash ");
         System.out.println(records.loadAll(newSystem(), "nope1.csv", "nope2.csv"));

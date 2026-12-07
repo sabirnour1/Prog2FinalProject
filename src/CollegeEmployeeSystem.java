@@ -7,6 +7,7 @@ import java.util.Locale;
 /*
  * Stores employees, courses and teaching assignments.
  * Part A manages courses. Part B manages assignments and teaching hours.
+ * Part C builds reports. Part D reads copies of the course and assignment lists.
  */
 public class CollegeEmployeeSystem {
     // Existing Assignment 3: employee records.
@@ -32,7 +33,6 @@ public class CollegeEmployeeSystem {
 
 
     // ===== Part A: Course management =====
-
     // public helper method to display all courses but recursively (need 1 recursive method) tested in main
     public String displayCoursesRecursive() {
         if (courses.isEmpty()) {
@@ -49,7 +49,6 @@ public class CollegeEmployeeSystem {
         return c + displayCoursesRecursive(index + 1);
     }
 
-
     /* Part A: add a course with a unique code; return false for a duplicate. */
     public boolean addCourse(Course course){
         if(course == null){throw new InvalidCourseException("Course cannot be null");}
@@ -62,6 +61,23 @@ public class CollegeEmployeeSystem {
         return true;
     }
 
+    /*
+     * Part A (GUI overload): create a Lecture or Lab course from typed values and add it.
+     * The Course constructor validates the values; an invalid course is never added.
+     */
+    public boolean addCourse(String type, String courseCode, String title,
+                             String department, int weeklyHours, int capacity) {
+        Course course;
+        if ("Lecture".equalsIgnoreCase(type)) {
+            course = new LectureCourse(courseCode, title, department, weeklyHours, capacity);
+        } else if ("Lab".equalsIgnoreCase(type)) {
+            course = new LabCourse(courseCode, title, department, weeklyHours, capacity);
+        } else {
+            throw new InvalidCourseException("Course type must be Lecture or Lab.");
+        }
+        return addCourse(course);
+    }
+
     /* Part A: display all courses, or a message when the catalogue is empty. */
     public void displayCourses(){
         if(courses.isEmpty()){
@@ -71,6 +87,28 @@ public class CollegeEmployeeSystem {
         for(Course c : courses){
             System.out.println(c);
         }
+    }
+
+
+    /* Requirement 8: return every course as text, one per line, built recursively. */
+    public String getCoursesRecursive() {
+        if (courses.isEmpty()) {
+            return "No courses registered.\n";
+        }
+        return getCoursesRecursive(0);
+    }
+
+    /*
+     * Private index-based helper.
+     * Base case: the index has passed the last course, so return an empty string.
+     * Recursive case: this course's line plus the lines for the remaining courses.
+     */
+    private String getCoursesRecursive(int index) {
+        if (index >= courses.size()) {
+            return "";
+        }
+        return (index + 1) + ". " + courses.get(index) + "\n"
+                + getCoursesRecursive(index + 1);
     }
 
     /* Part A: find a course using its code; return null if it is not registered. */
@@ -188,44 +226,103 @@ public class CollegeEmployeeSystem {
 
     /* Part B: display a selected faculty member's courses for one semester. */
     public void displayCoursesForFaculty(FacultyMember faculty, String semester) {
+        System.out.print(getCoursesForFaculty(faculty, semester));
+    }
+
+    /* Part B: build the list of a faculty member's courses for one semester. */
+    public String getCoursesForFaculty(FacultyMember faculty, String semester) {
         if (faculty == null) {
             throw new InvalidTeachingAssignmentException("Faculty member cannot be null.");
         }
         semester = validateSemester(semester);
-        boolean found = false;
+        String text = "";
         for (TeachingAssignment assignment : teachingAssignments) {
             if (assignment.getFaculty().equals(faculty)
                     && assignment.getSemester().equalsIgnoreCase(semester)) {
-                System.out.println(assignment.getCourse().getCourseCode() + " - "
+                text += assignment.getCourse().getCourseCode() + " - "
                         + assignment.getCourse().getTitle() + " - "
-                        + assignment.getWeeklyHours() + " hours");
-                found = true;
+                        + assignment.getWeeklyHours() + " hours\n";
             }
         }
-        if (!found) {
-            System.out.println("No courses assigned for this semester.");
+        if (text.isEmpty()) {
+            text = "No courses assigned for this semester.\n";
         }
+        return text;
+    }
+
+    /* Part B (GUI overload): find the faculty member by ID, then list their courses. */
+    public String getCoursesForFaculty(String employeeId, String semester) {
+        return getCoursesForFaculty(findFacultyById(employeeId), semester);
     }
 
     /* Part B: display the faculty assigned to a selected course for one semester. */
     public void displayFacultyForCourse(Course course, String semester) {
+        System.out.print(getFacultyForCourse(course, semester));
+    }
+
+    /* Part B: build the list of faculty assigned to a course for one semester. */
+    public String getFacultyForCourse(Course course, String semester) {
         if (course == null) {
             throw new InvalidTeachingAssignmentException("Course cannot be null.");
         }
         semester = validateSemester(semester);
-        boolean found = false;
+        String text = "";
         for (TeachingAssignment assignment : teachingAssignments) {
             if (assignment.getCourse().equals(course)
                     && assignment.getSemester().equalsIgnoreCase(semester)) {
                 FacultyMember faculty = assignment.getFaculty();
-                System.out.println(faculty.getEmployeeId() + " - " + faculty.getName()
-                        + " - " + assignment.getWeeklyHours() + " hours");
-                found = true;
+                text += faculty.getEmployeeId() + " - " + faculty.getName()
+                        + " - " + assignment.getWeeklyHours() + " hours\n";
             }
         }
-        if (!found) {
-            System.out.println("No faculty assigned for this semester.");
+        if (text.isEmpty()) {
+            text = "No faculty assigned for this semester.\n";
         }
+        return text;
+    }
+
+    /* Part B (GUI overload): find the course by code, then list its faculty. */
+    public String getFacultyForCourse(String courseCode, String semester) {
+        return getFacultyForCourse(findRegisteredCourse(courseCode), semester);
+    }
+
+    /*
+     * Part B (GUI overload): assign using the text typed by the user.
+     * Looks up the stored employee and course, then uses the same rules as the
+     * object-based version, so no employee or course is ever copied.
+     */
+    public boolean assignFaculty(String employeeId, String courseCode, int hours, String semester) {
+        Employee employee = getEmployeeById(employeeId == null ? null : employeeId.trim());
+        if (employee == null) {
+            throw new InvalidTeachingAssignmentException("No employee with ID: " + employeeId);
+        }
+        return assignFaculty(employee, findRegisteredCourse(courseCode), hours, semester);
+    }
+
+    /* Part B (GUI overload): remove an assignment using an employee ID and course code. */
+    public boolean removeAssignment(String employeeId, String courseCode, String semester) {
+        return removeAssignment(findFacultyById(employeeId), findRegisteredCourse(courseCode), semester);
+    }
+
+    /* Part B: return the registered faculty member with this ID, or explain why not. */
+    private FacultyMember findFacultyById(String employeeId) {
+        Employee employee = getEmployeeById(employeeId == null ? null : employeeId.trim());
+        if (employee == null) {
+            throw new InvalidTeachingAssignmentException("No employee with ID: " + employeeId);
+        }
+        if (!(employee instanceof FacultyMember)) {
+            throw new InvalidTeachingAssignmentException(employeeId.trim() + " is not a faculty member.");
+        }
+        return (FacultyMember) employee;
+    }
+
+    /* Part B: return the registered course with this code, or explain why not. */
+    private Course findRegisteredCourse(String courseCode) {
+        Course course = findCourseByCode(courseCode);
+        if (course == null) {
+            throw new InvalidTeachingAssignmentException("Course not found: " + courseCode);
+        }
+        return course;
     }
 
     /* Part B: return a list copy so callers cannot change the stored assignment list. */
@@ -243,97 +340,155 @@ public class CollegeEmployeeSystem {
 
     // ===== End of Part B =====
 
-    // Part C: Workload report methods:
-    // Part C, 1: this is to return the name, id, assigned courses, weekly hours, maximum hours and remaining hours for faculties
-    public String facultyWorkloadReport(String semester){
-        String report = "Full faculty report: ";
-        for (Employee e : employees){
-            if (e instanceof FacultyMember){
-                FacultyMember f = (FacultyMember) e; // have to downcast cus i won't be able to use some methods below
-                report += "\nName : " + f.getName(); // when i do report += i'm putting all the info into 1 string variable
+    // ===== Part C: Workload reports =====
 
-                report += "\nEmployee ID : " + f.getEmployeeId();
+    /*
+     * Part C: show each faculty member's courses and teaching hours for one semester.
+     * Use the same trimmed, case-insensitive semester rule as Part B.
+     */
+    public String facultyWorkloadReport(String semester) {
+        semester = validateSemester(semester);
+        String report = "Faculty workload report - " + semester + "\n";
+        boolean foundFaculty = false;
 
-                report += "\nAssigned Courses: ";
-                for (TeachingAssignment t : teachingAssignments){
-                    if (t.getFaculty().equals(f) && t.getSemester().equals(semester)){
-                        report += "\n" + t.getCourse().getCourseCode();
+        for (Employee employee : employees) {
+            if (employee instanceof FacultyMember) {
+                FacultyMember faculty = (FacultyMember) employee;
+                foundFaculty = true;
+                report += "\nName : " + faculty.getName();
+                report += "\nEmployee ID : " + faculty.getEmployeeId();
+                report += "\nAssigned courses:";
+                boolean foundAssignment = false;
+
+                for (TeachingAssignment assignment : teachingAssignments) {
+                    if (assignment.getFaculty().equals(faculty)
+                            && assignment.getSemester().equalsIgnoreCase(semester)) {
+                        report += "\n  " + assignment.getCourse().getCourseCode()
+                                + " - " + assignment.getCourse().getTitle()
+                                + " - " + assignment.getWeeklyHours() + " hours";
+                        foundAssignment = true;
                     }
                 }
+                if (!foundAssignment) {
+                    report += "\n  None";
+                }
 
-                int totalHours = getAssignedHours(f, semester);
-                report += "\nTotal weekly hours:  " + totalHours;
-
-                int maxHours = f.getMaximumTeachingHours();
-                report += "\nMaximum hours: " + maxHours;
-
-                report += "\nRemaining hours: " + (maxHours - totalHours);
+                int totalHours = getAssignedHours(faculty, semester);
+                TeachingEligible eligible = faculty;
+                int maximumHours = eligible.getMaximumTeachingHours();
+                report += "\nTotal weekly hours: " + totalHours;
+                report += "\nMaximum hours: " + maximumHours;
+                report += "\nRemaining hours: " + (maximumHours - totalHours) + "\n";
             }
+        }
+        if (!foundFaculty) {
+            report += "No faculty registered.\n";
         }
         return report;
     }
 
-    // Part C, 2: this it to display the course code, title, type and assigned faculty members
+    /* Part C: show every course and its assigned faculty for the selected semester. */
     public String courseAssignmentReport(String semester) {
-        String report = "Course assignment report: ";
+        semester = validateSemester(semester);
+        String report = "Course assignment report - " + semester + "\n";
 
-        for (Course c : courses) {
-            report += "\nCode : " + c.getCourseCode();
+        for (Course course : courses) {
+            report += "\nCode : " + course.getCourseCode();
+            report += "\nTitle : " + course.getTitle();
+            report += "\nType : " + course.getCourseType();
+            report += "\nAssigned faculty:";
+            boolean foundAssignment = false;
 
-            report += "\nTitle : " + c.getTitle();
-
-            report += "\nType : " + c.getCourseType();
-
-            report += "\nAssigned Faculty: ";
-
-            for (TeachingAssignment t : teachingAssignments) {
-                if (t.getCourse().equals(c) && t.getSemester().equals(semester)) {
-                    report += "\n" + t.getFaculty().getName();
+            for (TeachingAssignment assignment : teachingAssignments) {
+                if (assignment.getCourse().equals(course)
+                        && assignment.getSemester().equalsIgnoreCase(semester)) {
+                    report += "\n  " + assignment.getFaculty().getEmployeeId()
+                            + " - " + assignment.getFaculty().getName();
+                    foundAssignment = true;
                 }
             }
+            if (!foundAssignment) {
+                report += "\n  None";
+            }
+            report += "\n";
+        }
+        if (courses.isEmpty()) {
+            report += "No courses registered.\n";
         }
         return report;
     }
 
-    // Part C, 3: this it to display the number of courses and total assigned teaching hours for departments
+    /*
+     * Part C: count registered courses and assigned hours for each department.
+     * Course counts include the catalogue; teaching hours use the selected semester.
+     */
     public String departmentSummary(String semester) {
-        String report = "Department summary: ";
-
-        // list of the department names
+        semester = validateSemester(semester);
+        String report = "Department summary - " + semester + "\n";
         ArrayList<String> departments = new ArrayList<>();
-        for (Course c : courses) {
-            if (!departments.contains(c.getDepartment())) {
-                departments.add(c.getDepartment());
+
+        for (Course course : courses) {
+            String name = course.getDepartment().trim();
+            boolean alreadyListed = false;
+            for (String department : departments) {
+                if (department.equalsIgnoreCase(name)) {
+                    alreadyListed = true;
+                    break;
+                }
+            }
+            if (!alreadyListed) {
+                departments.add(name);
             }
         }
 
-        for (String dep : departments) { // counting all the courses that match the department
-            int count = 0;
-            for (Course c : courses) {
-                if (c.getDepartment().equals(dep)) {
-                    count++;
-                }
-            }
-            report += "\nDepartment : " + dep;
-
-            report += "\nNumber of courses : " + count;
-
+        for (String department : departments) {
+            int courseCount = 0;
             int totalHours = 0;
-            for (TeachingAssignment t : teachingAssignments) {
-                if (t.getCourse().getDepartment().equals(dep) && t.getSemester().equals(semester)) {
-                    totalHours += t.getWeeklyHours();
+            for (Course course : courses) {
+                if (course.getDepartment().trim().equalsIgnoreCase(department)) {
+                    courseCount++;
                 }
             }
-            report += "\nTotal assigned hours : " + totalHours;
+            for (TeachingAssignment assignment : teachingAssignments) {
+                if (assignment.getCourse().getDepartment().trim().equalsIgnoreCase(department)
+                        && assignment.getSemester().equalsIgnoreCase(semester)) {
+                    totalHours += assignment.getWeeklyHours();
+                }
+            }
+            report += "\nDepartment : " + department;
+            report += "\nNumber of courses : " + courseCount;
+            report += "\nTotal assigned hours : " + totalHours + "\n";
+        }
+        if (departments.isEmpty()) {
+            report += "No departments registered.\n";
         }
         return report;
     }
 
     // ===== End of Part C =====
 
-    // Part D getter method to create a copy of the courses in this class real quick
+    /* Part D: return a copy for saving courses without exposing the stored list. */
     public ArrayList<Course> getCourses() {
         return new ArrayList<>(courses);
+    }
+
+    /* GUI helper: list registered faculty so the user knows which IDs can be assigned. */
+    public String getFacultyList() {
+        String list = "Registered faculty members\n";
+        boolean found = false;
+        for (Employee employee : employees) {
+            if (employee instanceof FacultyMember) {
+                FacultyMember faculty = (FacultyMember) employee;
+                list += faculty.getEmployeeId() + " - " + faculty.getName()
+                        + " (" + faculty.getClass().getSimpleName()
+                        + ", max " + faculty.getMaximumTeachingHours() + " h)\n";
+                found = true;
+            }
+        }
+        if (!found) {
+            list += "None\n";
+        }
+        return list;
     }
 
     // Existing Assignment 3: employee registration, reports and sorting.
@@ -463,5 +618,4 @@ public class CollegeEmployeeSystem {
     public void sortByPay() {
         Collections.sort(employees, new PayComparator());
     }
-
 }
