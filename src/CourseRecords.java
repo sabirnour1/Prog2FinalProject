@@ -1,4 +1,5 @@
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
@@ -139,5 +140,35 @@ public class CourseRecords {
             }
         }
         return "Assignments loaded: " + loaded + ", skipped: " + skipped;
+    }
+    // this is to load the courses and assignments with exceptions so it doesn't crash
+    public String loadAll(CollegeEmployeeSystem sys, String coursesFile, String assignmentsFile) {
+        String result;
+        try {
+            result = readCourses(sys, coursesFile);
+        } catch (FileNotFoundException e) {
+            result = "Course file not found " + coursesFile;
+        } catch (IOException e) {
+            result = "Can't read the following file: " + coursesFile + ": " + e.getMessage();
+        }
+        try {
+            result += "\n" + readAssignments(sys, assignmentsFile);
+        } catch (FileNotFoundException e) {
+            result += "\nAssignment file not found " + assignmentsFile;
+        } catch (IOException e) {
+            result += "\nCan't read the following file: " + assignmentsFile + e.getMessage();
+        }
+        return result;
+    }
+
+    // this saves courses and assignments, any Save courses and assignments; report any write error as text. */
+    public String saveAll(CollegeEmployeeSystem sys, String coursesFile, String assignmentsFile) {
+        try {
+            saveCourses(sys, coursesFile);
+            saveAssignments(sys, assignmentsFile);
+            return "Successfully saved " + sys.getCourses().size() + " courses and " + sys.getTeachingAssignments().size() + " assignments.";
+        } catch (IOException e) {
+            return "Failed to save: " + e.getMessage();
+        }
     }
 }

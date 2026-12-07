@@ -1,0 +1,11 @@
+# Courses with errors
+LECTURE,420-SN1-RE,Programming in Science,CST,6,30
+LAB,420-PR2-RE,Programming Lab,CST,6,24
+LECTURE,420-SN1-RE,Duplicate Code,CST,3,30
+LAB,420-XX1-RE,Bad Hours,CST,abc,20
+SEMINAR,420-SM1-RE,Seminar,CST,3,20
+LECTURE,420-ZZ1-RE,Too Few Fields,CST,3
+LECTURE,420-NEG-RE,Negative Capacity,CST,3,-5
+LAB,,Blank Code,CST,3,20
+
+LECTURE,420-OK2-RE,Valid After Errors,MAT,4,25
