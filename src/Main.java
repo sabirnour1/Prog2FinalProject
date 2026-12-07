@@ -1,6 +1,11 @@
 public class Main {
     public static void main(String[] args) {
+        // demo for course, found at the bottom of the file
+        courseDemo();
+        System.out.println("");
 
+        // demo for file, found at the bottom of the file
+        fileDemo();
 
         // everything below is from Assignment 3
         /*
