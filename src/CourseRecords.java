@@ -54,7 +54,7 @@ public class CourseRecords {
                     String[] fields = line.split(",", -1);
                     if (fields.length != 6) {
                         throw new IllegalArgumentException("Supposed to be 6 fields, found " + fields.length + " instead.");
-                    }
+                    } // if it's not 6 fields, it won't match whatever's below and is obviously not natural since there's always 6
 
                     String type = fields[0].trim();
                     String code = fields[1].trim();

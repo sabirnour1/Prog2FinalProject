@@ -1,6 +1,6 @@
 public class Main {
     public static void main(String[] args) {
-        
+
 
         // everything below is from Assignment 3
         /*
@@ -115,7 +115,121 @@ public class Main {
         */
 
     }
+    // helper methods for the demos below
+    // this helper method just helps me get a fresh system everytime i use a demo, quicker than just have the same lines to reset the system
 
+    // need this to check if assignfaculty() throws an error, so it throws an exception when it's invalid and throws so that catch doesnt crash the program
+    // it also prints the result i want so i can compare right away
+    // also used so i dont have to rewrite the same lines over and over
+    private static CollegeEmployeeSystem newSystem() {
+        CollegeEmployeeSystem sys = new CollegeEmployeeSystem();
+        sys.addEmployee(new DepartmentManager("E002", "Zoe", 5000, "Science", 500));
+        sys.addEmployee(new FullTimeFaculty("E003", "Mina", 4000, "Programming", 500));
+        sys.addEmployee(new PartTimeFaculty("E001", "Noah", 1500, "Mathematics", 300));
+        return sys;
+    }
+
+    private static void tryAssign(CollegeEmployeeSystem sys, Employee e, Course c,
+                                  int hours, String semester, String expected) {
+        try {
+            sys.assignFaculty(e, c, hours, semester);
+            System.out.println("Assigned (expected " + expected + ")");
+        } catch (RuntimeException ex) {
+            System.out.println("Rejected: " + ex.getMessage() + "  (expected " + expected + ")");
+        }
+    }
+
+    private static void courseDemo() {
+        CollegeEmployeeSystem sys = newSystem();
+        FacultyMember noah = (FacultyMember) sys.getEmployeeById("E001");   // max 9
+        FacultyMember mina = (FacultyMember) sys.getEmployeeById("E003");   // max 18
+        Employee zoe = sys.getEmployeeById("E002");                         // not faculty
+
+        System.out.println("Part A:");
+        System.out.println("Empty recursive display:");
+        sys.displayCoursesRecursive();
+        Course sn1 = new LectureCourse("420-SN1-RE", "Programming in Science", "CST", 6, 30);
+        Course pr2 = new LabCourse("420-PR2-RE", "Programming Lab", "CST", 6, 24);
+        Course db1 = new LectureCourse("420-DB1-RE", "Databases", "CST", 6, 30);
+        System.out.println("Add 3 courses: " + sys.addCourse(sn1) + " " + sys.addCourse(pr2) + " " + sys.addCourse(db1));
+        System.out.println("Duplicate code: " + sys.addCourse(new LabCourse("420-sn1-re", "copy", "CST", 3, 20)));
+        try {
+            new LectureCourse("420-ABC-RE", "", "CST", 3, 30);
+            System.out.println("no title error didn't get rejected");
+        } catch (InvalidCourseException e) {
+            System.out.println("no title error rejected: " + e.getMessage());
+        }
+        System.out.println("test case sensitive " + sys.findCourseByCode(" 420-sn1-re "));
+        System.out.println("test missing course: " + sys.findCourseByCode("000-XXX-00"));
+        System.out.println("display all courses");
+        sys.displayCoursesRecursive();
+
+        System.out.println("");
+        System.out.println("Part B: ");
+        tryAssign(sys, noah, sn1, 6, "Fall 2026", "assigned");
+        tryAssign(sys, noah, sn1, 6, "Fall 2026", "rejected: duplicate");
+        tryAssign(sys, noah, pr2, 6, "Fall 2026", "rejected: workload 12 > 9");
+        System.out.println("Noah's hours after failed attempt: " + sys.getAssignedHours(noah, "Fall 2026"));
+        tryAssign(sys, noah, pr2, 3, "Fall 2026", "assigned");
+        tryAssign(sys, noah, db1, 1, "Fall 2026", "rejected: workload 10 > 9");
+        tryAssign(sys, noah, db1, 1, "Winter 2027", "assigned");
+        tryAssign(sys, mina, sn1, 7, "Fall 2026", "rejected: exceeds max course hours");
+        tryAssign(sys, mina, sn1, 0, "Fall 2026", "rejected: hours have to be positive");
+        tryAssign(sys, mina, sn1, 6, "  ", "rejected: missing semester");
+        tryAssign(sys, zoe, sn1, 3, "Fall 2026", "rejected: not a faculty");
+        tryAssign(sys, mina, sn1, 6, "Fall 2026", "assigned");
+        tryAssign(sys, mina, pr2, 6, "Fall 2026", "assigned");
+        tryAssign(sys, mina, db1, 6, "Fall 2026", "assigned");
+        System.out.println("Mina's hours: " + sys.getAssignedHours(mina, "Fall 2026")); // should be 18
+
+        System.out.println("\nCourses for Noah, Fall 2026:");
+        sys.displayCoursesForFaculty(noah, "Fall 2026");
+        System.out.println("Faculty for SN1, Fall 2026:");
+        sys.displayFacultyForCourse(sn1, "Fall 2026");
+
+        System.out.println("");
+        System.out.println("Remove course with any assignments:"); // should reject
+        try {
+            sys.removeCourse("420-SN1-RE");
+            System.out.println("not rejected, should be");
+        } catch (InvalidCourseException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        System.out.println("Remove Noah with SN1: " + sys.removeAssignment(noah, sn1, "Fall 2026")); // should be true
+        System.out.println("try to remove the assignment again: " + sys.removeAssignment(noah, sn1, "Fall 2026")); // should be false
+        sys.addCourse(new LabCourse("420-TMP-RE", "Temp", "CST", 2, 10));
+        System.out.println("Remove unassigned course (expected true): " + sys.removeCourse("420-TMP-RE"));
+
+        System.out.println("Part C:");
+        System.out.println(sys.facultyWorkloadReport("Fall 2026"));
+        System.out.println(sys.courseAssignmentReport("fall 2026"));   // lower case to test case sensitivity
+        System.out.println(sys.departmentSummary("Fall 2026"));
+    }
+
+    private static void fileDemo() {
+        CourseRecords records = new CourseRecords();
+
+        System.out.println("Part D: ");
+        CollegeEmployeeSystem good = newSystem();
+        System.out.println(records.loadAll(good, "courses.csv", "assignments.csv"));
+
+        System.out.println("wrong courses + missing assignment file, should be 3, so not found");
+        System.out.println(records.loadAll(newSystem(), "courses_bad.csv", "missing.csv")); // should be 3 then not found
+
+        System.out.println("Good courses + bad assignments, should be 4 out of 0 (wrong) and 3 out of 8"); // 4/0, 3/8
+        System.out.println(records.loadAll(newSystem(), "courses.csv", "assignments_bad.csv"));
+
+        System.out.println("all files missing, shouldn't crash ");
+        System.out.println(records.loadAll(newSystem(), "nope1.csv", "nope2.csv"));
+
+        System.out.println("saved and then reload");
+        System.out.println(records.saveAll(good, "saved_courses.csv", "saved_assignments.csv"));
+        CollegeEmployeeSystem reloaded = newSystem();
+        System.out.println(records.loadAll(reloaded, "saved_courses.csv", "saved_assignments.csv"));
+        System.out.println("should have same counts " + (good.getCourses().size() == reloaded.getCourses().size() && good.getTeachingAssignments().size() == reloaded.getTeachingAssignments().size()));
+    }
+
+    // i think this is for assignment 3
     private static void registerEmployee(CollegeEmployeeSystem system, Employee employee) {
         try {
             boolean added = system.addEmployee(employee);
@@ -129,4 +243,7 @@ public class Main {
         System.out.println("List / set / map sizes: " + system.getEmployeeCount()
                 + " / " + system.getUniqueEmployeeCount() + " / " + system.getDirectorySize());
     }
-}
+} // end of class
+
+
+

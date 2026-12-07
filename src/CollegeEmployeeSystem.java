@@ -32,6 +32,24 @@ public class CollegeEmployeeSystem {
 
 
     // ===== Part A: Course management =====
+
+    // public helper method to display all courses but recursively (need 1 recursive method) tested in main
+    public String displayCoursesRecursive() {
+        if (courses.isEmpty()) {
+            return "There are no courses registered so far.";
+        }
+        return displayCoursesRecursive(0);
+    }
+    // private helper
+    public String displayCoursesRecursive(int index) {
+        if (index >= courses.size()){
+            return "";
+        }
+        Course c = courses.get(index);
+        return c + displayCoursesRecursive(index + 1);
+    }
+
+
     /* Part A: add a course with a unique code; return false for a duplicate. */
     public boolean addCourse(Course course){
         if(course == null){throw new InvalidCourseException("Course cannot be null");}
@@ -445,4 +463,5 @@ public class CollegeEmployeeSystem {
     public void sortByPay() {
         Collections.sort(employees, new PayComparator());
     }
+
 }
