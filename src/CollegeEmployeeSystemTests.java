@@ -11,7 +11,7 @@ public class CollegeEmployeeSystemTests {
     private Course pr2;
     private Course db1;
 
-    // runs before every test so each one gets a fresh system (we didn't learn this, searched it up instead of running the block of the method for every test, way too long to do im not doing allat)
+    // runs before every test so each one gets a fresh system, searched @BeforeEach up.
     @BeforeEach
     public void setUp() {
         sys = new CollegeEmployeeSystem();
@@ -254,5 +254,25 @@ public class CollegeEmployeeSystemTests {
     public void departmentSummaryShowsDepartment() {
         sys.assignFaculty(noah, sn1, 6, "Fall 2026");
         assertTrue(sys.departmentSummary("Fall 2026").contains("CST"));
+    }
+
+    @Test
+    public void recursiveDisplayListsEveryCourse() {
+        String text = sys.getCoursesRecursive();
+        assertTrue(text.contains("420-SN1-RE"));
+        assertTrue(text.contains("420-PR2-RE"));
+        assertTrue(text.contains("420-DB1-RE"));
+        assertEquals(3, text.split("\n").length);   // one line per course
+    }
+
+    @Test
+    public void recursiveDisplayOfNoCoursesGivesMessage() {
+        assertTrue(new CollegeEmployeeSystem().getCoursesRecursive().contains("No courses"));
+    }
+
+    @Test
+    public void assignByIdUsesTheStoredObjects() {
+        assertTrue(sys.assignFaculty("E001", "420-sn1-re", 4, "Fall 2026"));
+        assertEquals(4, sys.getAssignedHours(noah, "Fall 2026"));
     }
 }
