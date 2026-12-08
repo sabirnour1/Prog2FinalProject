@@ -224,7 +224,7 @@ public class CollegeEmployeeSystemTests {
     public void facultyReportShowsNameIdAndCourse() {
         sys.assignFaculty(noah, sn1, 6, "Fall 2026");
         String report = sys.facultyWorkloadReport("Fall 2026");
-        assertTrue(report.contains("John"));
+        assertTrue(report.contains(noah.getName()));
         assertTrue(report.contains("E001"));
         assertTrue(report.contains("420-SN1-RE"));
     }
@@ -247,7 +247,7 @@ public class CollegeEmployeeSystemTests {
         String report = sys.courseAssignmentReport("Fall 2026");
         assertTrue(report.contains("420-SN1-RE"));
         assertTrue(report.contains("Lecture"));
-        assertTrue(report.contains("John"));
+        assertTrue(report.contains(noah.getName()));
     }
 
     @Test
