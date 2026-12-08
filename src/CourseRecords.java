@@ -16,7 +16,7 @@ public class CourseRecords {
         try (FileWriter writer = new FileWriter(fileName)) {
             writer.write("# Courses: type,code,title,department,hours,capacity\n");
             for (Course c : sys.getCourses()) {
-                writer.write(c.getCourseType() + "," + c.getCourseCode() + "," + c.getTitle() + "," + c.getDepartment() + ","
+                writer.write(c.getCourseType().toUpperCase() + "," + c.getCourseCode() + "," + c.getTitle() + "," + c.getDepartment() + ","
                         + c.getWeeklyHours() + "," + c.getCapacity() + "\n");
             }
         }

@@ -17,7 +17,7 @@ public class TeachingAssignment {
         if (course == null) {
             throw new InvalidTeachingAssignmentException("Course cannot be null.");
         }
-        if (!Double.isFinite(weeklyHours) || weeklyHours <= 0) {
+        if (weeklyHours <= 0) {
             throw new InvalidTeachingAssignmentException("Weekly hours must be positive.");
         }
         if (weeklyHours > course.getWeeklyHours()) {
