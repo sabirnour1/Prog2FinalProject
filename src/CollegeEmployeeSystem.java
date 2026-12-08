@@ -41,7 +41,7 @@ public class CollegeEmployeeSystem {
         return displayCoursesRecursive(0);
     }
     // private helper
-    public String displayCoursesRecursive(int index) {
+    private String displayCoursesRecursive(int index) {
         if (index >= courses.size()){
             return "";
         }

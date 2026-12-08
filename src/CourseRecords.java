@@ -6,6 +6,8 @@ import java.util.Scanner;
 
 // Part D Text file input and output
 public class CourseRecords {
+    public static final String COURSE_FILE = "college_courses.csv";
+    public static final String ASSIGNMENT_FILE = "college_assignments.csv";
 
     // this inserts every course onto the file
     public void saveCourses(CollegeEmployeeSystem sys, String fileName)

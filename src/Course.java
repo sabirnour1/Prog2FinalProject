@@ -23,7 +23,7 @@ public abstract class Course {
         if (department == null || department.isBlank()) {
             throw new InvalidCourseException("Department cannot be null or blank.");
         }
-        if (!Double.isFinite(weeklyHours) || weeklyHours <= 0) {
+        if (weeklyHours <= 0) {
             throw new InvalidCourseException("Weekly hours must be positive.");
         }
         if (capacity <= 0) {
