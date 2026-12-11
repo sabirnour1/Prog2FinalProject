@@ -2,6 +2,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+// all tests passed 12/10/2026
 public class CollegeEmployeeSystemTests {
     private CollegeEmployeeSystem sys;
     private FacultyMember noah;   //  max 9
@@ -274,5 +275,48 @@ public class CollegeEmployeeSystemTests {
     public void assignByIdUsesTheStoredObjects() {
         assertTrue(sys.assignFaculty("E001", "420-sn1-re", 4, "Fall 2026"));
         assertEquals(4, sys.getAssignedHours(noah, "Fall 2026"));
+    }
+
+    // added all the bonus mark method tests below:
+    @Test
+    public void historyRecordsAddsAndRemoves() {
+        sys.assignFaculty(noah, sn1, 3, "Fall 2026");
+        sys.removeAssignment(noah, sn1, "Fall 2026");
+        assertEquals(2, sys.getHistoryCount());
+        assertTrue(sys.getAssignmentHistory().contains("added"));
+        assertTrue(sys.getAssignmentHistory().contains("removed"));
+    }
+
+    @Test
+    public void failedAssignmentIsNotInHistory() {
+        assertThrows(InvalidTeachingAssignmentException.class,
+                () -> sys.assignFaculty(noah, sn1, 7, "Fall 2026"));
+        assertEquals(0, sys.getHistoryCount());
+    }
+
+    @Test
+    public void suggestionsListFacultyWhoFitFirst() {
+        String text = sys.suggestFaculty("420-SN1-RE", 4, "Fall 2026");
+        assertTrue(text.indexOf("E003") < text.indexOf("E001"));
+        assertFalse(text.contains("E002"));
+    }
+
+    @Test
+    public void suggestionsSkipFullAndAlreadyAssignedFaculty() {
+        sys.assignFaculty(noah, sn1, 6, "Fall 2026");
+        sys.assignFaculty(noah, pr2, 3, "Fall 2026");                // Lee now at 9 / 9
+        assertFalse(sys.suggestFaculty("420-DB1-RE", 1, "Fall 2026").contains("E001"));
+        sys.assignFaculty(mina, db1, 3, "Fall 2026");
+        assertFalse(sys.suggestFaculty("420-DB1-RE", 3, "Fall 2026").contains("E003"));
+    }
+
+    @Test
+    public void suggestionHoursAboveCourseHoursThrow() {
+        assertThrows(InvalidTeachingAssignmentException.class, () -> sys.suggestFaculty("420-SN1-RE", 7, "Fall 2026"));
+    }
+
+    @Test
+    public void facultyMembersListExcludesManagers() {
+        assertEquals(2, sys.getFacultyMembers().size());
     }
 }

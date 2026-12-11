@@ -45,9 +45,10 @@ public class ProjectGUI extends JFrame {
 
     // Reports and files.
     private final JComboBox<String> reportBox = new JComboBox<>(new String[] {
-            "Faculty workload", "Course assignments", "Department summary"
+            "Faculty workload", "Course assignments", "Department summary", "Assignment history" // assignment history is added (bonus mark)
     });
     private final JTextField reportSemesterField = new JTextField("Fall 2026", 10);
+
 
     // Results and messages.
     private final JTextArea outputArea = new JTextArea(16, 90);
@@ -132,16 +133,19 @@ public class ProjectGUI extends JFrame {
         JButton facultyCoursesButton = new JButton("Courses for Faculty");
         JButton courseFacultyButton = new JButton("Faculty for Course");
         JButton listFacultyButton = new JButton("List Faculty");
+        JButton suggestButton = new JButton("Suggest Faculty"); // faculty suggestion bonus mark
         assignButton.addActionListener(e -> handleAssignment());
         removeButton.addActionListener(e -> handleRemoveAssignment());
         facultyCoursesButton.addActionListener(e -> handleCoursesForFaculty());
         courseFacultyButton.addActionListener(e -> handleFacultyForCourse());
         listFacultyButton.addActionListener(e -> outputArea.setText(system.getFacultyList()));
+        suggestButton.addActionListener(e -> handleSuggest()); // faculty suggestion bonus mark
         panel.add(assignButton);
         panel.add(removeButton);
         panel.add(facultyCoursesButton);
         panel.add(courseFacultyButton);
         panel.add(listFacultyButton);
+        panel.add(suggestButton); // faculty suggestion bonus mark
         return panel;
     }
 
@@ -157,13 +161,16 @@ public class ProjectGUI extends JFrame {
         JButton reportButton = new JButton("Show Report");
         JButton saveButton = new JButton("Save Data");
         JButton loadButton = new JButton("Load Data");
+        JButton dashboardButton = new JButton("Workload Dashboard"); // bonus mark: workload dashboard
         reportButton.addActionListener(e -> handleReport());
         saveButton.addActionListener(e -> handleSave());
         loadButton.addActionListener(e -> handleLoad());
+        dashboardButton.addActionListener(e -> handleDashboard()); // bonus mark: workload dashboard
         panel.add(reportButton);
         panel.add(new JLabel(""));
         panel.add(saveButton);
         panel.add(loadButton);
+        panel.add(dashboardButton); // bonus mark: workload dashboard
         return panel;
     }
 
@@ -293,10 +300,34 @@ public class ProjectGUI extends JFrame {
                 outputArea.setText(system.facultyWorkloadReport(semester));
             } else if (choice == 1) {
                 outputArea.setText(system.courseAssignmentReport(semester));
-            } else {
+            } else if (choice == 2) {
                 outputArea.setText(system.departmentSummary(semester));
+                // bonus mark assignment history
+            } else {
+                outputArea.setText(system.getAssignmentHistory());
             }
             outputArea.setCaretPosition(0);
+        } catch (InvalidTeachingAssignmentException e) {
+            outputArea.setText(e.getMessage());
+        }
+    }
+
+    // bonus mark faculty suggestion: suggests faculty for the course, the ones with free time that could take it, takes into account, the course, hours and semester
+    public void handleSuggest() {
+        try {
+            int hours = Integer.parseInt(assignHoursField.getText().trim()); // .trim removes blank spaces (useless ones)
+            outputArea.setText(system.suggestFaculty(assignCodeField.getText(), hours, semesterField.getText()));
+        } catch (NumberFormatException e) {
+            outputArea.setText("Error: Hours inputted are invalid, the hours must be a whole number. Please input a valid number.");
+        } catch (InvalidTeachingAssignmentException e) {
+            outputArea.setText(e.getMessage());
+        }
+    }
+
+    // bonus mark: workload dashboard: opens the workload dashboard window for the semester in the reports
+    public void handleDashboard() {
+        try {
+            new WorkloadDashboard(system, reportSemesterField.getText()).setVisible(true);
         } catch (InvalidTeachingAssignmentException e) {
             outputArea.setText(e.getMessage());
         }

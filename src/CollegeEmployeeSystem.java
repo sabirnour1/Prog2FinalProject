@@ -19,6 +19,8 @@ public class CollegeEmployeeSystem {
     private HashMap<String, Course> coursesByCode;
     // Part B: teaching assignment records.
     private ArrayList<TeachingAssignment> teachingAssignments;
+    // bonus mark thing, assignment history
+    private ArrayList<String> assignmentHistory;
 
     /* Initialize the employee, course and teaching assignment collections. */
     public CollegeEmployeeSystem() {
@@ -28,6 +30,8 @@ public class CollegeEmployeeSystem {
         coursesByCode = new HashMap<>();
         courses = new ArrayList<>();
         teachingAssignments = new ArrayList<>();
+        // bonush mark assignment history
+        assignmentHistory = new ArrayList<>();
     }
 
 
@@ -139,6 +143,7 @@ public class CollegeEmployeeSystem {
     // ===== End of Part A / Start of Part B =====
     // Part B: faculty eligibility, assignments and workload limits.
     /* Part B: validate registered records, hours, semester, duplicates and workload before adding. */
+    // bonus mark assignment history
     public boolean assignFaculty(FacultyMember faculty, Course course,
                                  int hours, String semester) {
         if (faculty == null) {
@@ -178,6 +183,7 @@ public class CollegeEmployeeSystem {
         }
 
         teachingAssignments.add(newAssignment);
+        recordHistory("added", newAssignment);
         return true;
     }
 
@@ -218,6 +224,7 @@ public class CollegeEmployeeSystem {
                     && assignment.getCourse().equals(course)
                     && assignment.getSemester().equalsIgnoreCase(semester)) {
                 teachingAssignments.remove(i);
+                recordHistory("removed", assignment);
                 return true;
             }
         }
@@ -539,6 +546,103 @@ public class CollegeEmployeeSystem {
         uniqueEmployees.remove(employee);
         employeesById.remove(employeeId);
         return true;
+    }
+
+    // bonus marks: assignment history
+    private void recordHistory(String action, TeachingAssignment assignment) {
+        assignmentHistory.add(action + ": " + assignment.getFaculty().getEmployeeId() + " " + assignment.getFaculty().getName() + " - " + assignment.getCourse().getCourseCode() + " (" + assignment.getWeeklyHours() + " h, " + assignment.getSemester() + ")");
+    }
+
+    // bonus marks: assignment history
+    public String getAssignmentHistory() {
+        if (assignmentHistory.isEmpty()) {
+            return "No assignment changes yet.";
+        }
+        String text = "\nAssignment history (oldest first)";
+        for (int i = 0; i < assignmentHistory.size(); i++) {
+            text += (i + 1) + ". " + assignmentHistory.get(i) + "\n";
+        }
+        return text;
+    }
+
+    public int getHistoryCount() {
+        return assignmentHistory.size();
+    }
+
+    // bonus marks faculty suggestions
+    // bonus mark faculty suggestion: suggests faculty that's able to take the course in their free time (checks for free hours matching the course time)
+    public String suggestFaculty(String courseCode, int hours, String semester) {
+        Course course = findRegisteredCourse(courseCode);
+        semester = validateSemester(semester);
+        if (hours <= 0 || hours > course.getWeeklyHours()) {
+            throw new InvalidTeachingAssignmentException(
+                    "Hours must be positive and at least 1 as well as above the following course hours:" + course.getWeeklyHours());
+        }
+
+        String fits = "";
+        String others = "";
+        for (Employee employee : employees) {
+            if (!(employee instanceof FacultyMember)) {
+                continue;
+            }
+            FacultyMember faculty = (FacultyMember) employee;
+            TeachingEligible eligible = faculty;
+            int remaining = eligible.getMaximumTeachingHours() - getAssignedHours(faculty, semester);
+            if (remaining < hours || isAssigned(faculty, course, semester)) {
+                continue;
+            }
+            String line = "Employee ID:" + faculty.getEmployeeId() + ", name:" + faculty.getName() + " subject: (" + faculty.getSubject() + ", " + remaining + " h free)\n";
+            if (subjectFitsCourse(faculty, course)) {
+                fits += line;
+            } else {
+                others += line;
+            }
+        }
+
+        if (fits.isEmpty() && others.isEmpty()) {
+            return "\nNo faculty member can take this many hours: " + hours + " of this course:  " + course.getCourseCode();
+        }
+        String text = "\nfaculty suggestion for course  " + course.getCourseCode() + " (" + hours + " h, " + "semester: " + semester + ")";
+        if (!fits.isEmpty()) {
+            text += "\nSubject fits the following course:" + fits;
+        }
+        if (!others.isEmpty()) {
+            text += "\nOther faculty with enough free hours: " + others;
+        }
+        return text;
+    }
+
+    // bonus mark helper for faculty suggestion: checking if faculty member is in the course already
+    private boolean isAssigned(FacultyMember faculty, Course course, String semester) {
+        for (TeachingAssignment assignment : teachingAssignments) {
+            if (assignment.getFaculty().equals(faculty) && assignment.getCourse().equals(course) && assignment.getSemester().equalsIgnoreCase(semester)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // bonus mark helper for faculty suggestion: helper method to check if the subject fits the course
+    private boolean subjectFitsCourse(FacultyMember faculty, Course course) {
+        String subject = faculty.getSubject();
+        if (subject == null || subject.isBlank()) {
+            return false;
+        }
+        subject = subject.trim(); // removes blank spaces
+        return subject.equalsIgnoreCase(course.getDepartment().trim()) || course.getTitle().toLowerCase().contains(subject.toLowerCase());
+        // i have to check 2 possible returns here, because either nothing fits the first case but fits the second, or the second test, which checks
+        // the current data i have (subject is the topic) is a word that actually shows up as a title, so it's fullfilled.
+    }
+
+    // bonus mark workload dashboard: getter method to get all the already registered faculty members
+    public ArrayList<FacultyMember> getFacultyMembers() {
+        ArrayList<FacultyMember> list = new ArrayList<>();
+        for (Employee employee : employees) {
+            if (employee instanceof FacultyMember) {
+                list.add((FacultyMember) employee);
+            }
+        }
+        return list;
     }
 
     // These counts let the test program check all three collections.
